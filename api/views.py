@@ -1,10 +1,17 @@
 from django.shortcuts import render
 from rest_framework import generics, status
-from .serializers import RoomSerializer, CreateRoomSerializer
-from .models import Room
+from .serializers import (
+    RoomSerializer, CreateRoomSerializer,
+    ProductSerializer, CategorySerializer,
+    OrderSerializer, CreateOrderSerializer,
+    UserSerializer, RegisterSerializer, UpdateProfileSerializer
+)
+from .models import Room, Product, Category, Order
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.http import JsonResponse
+from django.contrib.auth import authenticate, login, logout
+from rest_framework.permissions import IsAuthenticated, IsAdminUser
 
 
 # Create your views here.
@@ -100,3 +107,117 @@ class LeaveRoom(APIView):
                 room = room_results[0]
                 room.delete()
         return Response({'Message': 'Success'}, status=status.HTTP_200_OK)
+
+
+# -------------------- ECOMMERCE VIEWS --------------------
+class ProductListView(generics.ListAPIView):
+    queryset = Product.objects.all().order_by('-created_at')
+    serializer_class = ProductSerializer
+
+
+class ProductDetailView(generics.RetrieveAPIView):
+    queryset = Product.objects.all()
+    serializer_class = ProductSerializer
+    lookup_field = 'slug'
+
+
+class CategoryListView(generics.ListAPIView):
+    queryset = Category.objects.all().order_by('name')
+    serializer_class = CategorySerializer
+
+
+class OrderCreateView(generics.CreateAPIView):
+    queryset = Order.objects.all()
+    serializer_class = CreateOrderSerializer
+    permission_classes = [IsAuthenticated]
+
+    def create(self, request, *args, **kwargs):
+        response = super().create(request, *args, **kwargs)
+        # Return full order with nested items
+        order_id = response.data.get('id')
+        order = Order.objects.get(id=order_id)
+        return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
+
+
+# -------------------- AUTH VIEWS --------------------
+class RegisterView(generics.CreateAPIView):
+    serializer_class = RegisterSerializer
+
+
+class LoginView(APIView):
+    def post(self, request):
+        username = request.data.get('username')
+        password = request.data.get('password')
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            login(request, user)
+            return Response(UserSerializer(user).data)
+        return Response({'detail': 'Invalid credentials'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class LogoutView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        logout(request)
+        return Response({'detail': 'Logged out'})
+
+
+class MeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(UserSerializer(request.user).data)
+
+    def patch(self, request):
+        serializer = UpdateProfileSerializer(instance=request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(UserSerializer(request.user).data)
+
+
+# -------------------- CATEGORY FILTER --------------------
+class ProductByCategoryListView(generics.ListAPIView):
+    serializer_class = ProductSerializer
+
+    def get_queryset(self):
+        slug = self.kwargs.get('category_slug')
+        return Product.objects.filter(category__slug=slug).order_by('-created_at')
+
+
+# -------------------- ADMIN VIEWS --------------------
+class AdminStockUpdateView(APIView):
+    permission_classes = [IsAdminUser]
+
+    def post(self, request):
+        product_id = request.data.get('product_id')
+        delta = int(request.data.get('delta', 0))
+        try:
+            product = Product.objects.get(id=product_id)
+            product.stock = max(0, product.stock + delta)
+            product.save(update_fields=['stock'])
+            return Response({'id': product.id, 'stock': product.stock})
+        except Product.DoesNotExist:
+            return Response({'detail': 'Product not found'}, status=status.HTTP_404_NOT_FOUND)
+
+
+class AdminStatsView(APIView):
+    permission_classes = [IsAdminUser]
+
+    def get(self, request):
+        from django.db.models import Sum, Count
+        from django.db.models.functions import TruncMonth
+        monthly = (
+            Order.objects
+            .annotate(month=TruncMonth('created_at'))
+            .values('month')
+            .annotate(total_cents=Sum('total_cents'), orders=Count('id'))
+            .order_by('month')
+        )
+        total_customers = Order.objects.values('customer_email').distinct().count()
+        total_revenue_cents = Order.objects.aggregate(s=Sum('total_cents'))['s'] or 0
+        return Response({
+            'monthly': list(monthly),
+            'total_customers': total_customers,
+            'total_revenue_cents': total_revenue_cents,
+        })

@@ -20,6 +20,8 @@ export const CustomThemeProvider = ({ children }) => {
 
   useEffect(() => {
     localStorage.setItem('darkMode', JSON.stringify(darkMode));
+    // Apply theme class to body for CSS styling
+    document.body.className = darkMode ? 'dark' : 'light';
   }, [darkMode]);
 
   const toggleDarkMode = () => {

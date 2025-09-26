@@ -1,9 +1,4 @@
 import React, { Component } from "react";
-import RoomJoinPage from "./RoomJoinPage";
-import CreateRoomPage from "./CreateRoomPage";
-import LoginPage from "./LoginPage";
-import RegistrationPage from "./RegistrationPage";
-import Room from "./room";
 import { Grid, Button, ButtonGroup, Typography, Box } from "@mui/material";
 import {
   BrowserRouter as Router,
@@ -13,6 +8,14 @@ import {
   Navigate,
 } from "react-router-dom";
 import ThemeToggle from "./ThemeToggle";
+import ProductsPage from "./ProductsPage";
+import ProductDetailPage from "./ProductDetailPage";
+import CartPage from "./cart/CartPage";
+import { LoginPage, RegisterPage, ProfilePage } from "./AuthPages";
+import NavBar from "./layout/NavBar";
+import Footer from "./layout/Footer";
+import AdminDashboard from "./AdminDashboard";
+import ContactPage from "./ContactPage";
 
 export default class HomePage extends Component {
   constructor(props) {
@@ -177,26 +180,19 @@ export default class HomePage extends Component {
   render() {
     return (
       <Router>
+        <NavBar />
         <Routes>
-          <Route
-            path="/"
-            element={
-              this.state.roomCode ? (
-                <Navigate to={`/room/${this.state.roomCode}`} replace />
-              ) : (
-                this.renderHomePage()
-              )
-            }
-          />
-          <Route path="/join" element={this.requireAuth(<RoomJoinPage />)} />
-          <Route path="/create" element={this.requireAuth(<CreateRoomPage />)} />
+          <Route path="/" element={<ProductsPage />} />
+          <Route path="/product/:slug" element={<ProductDetailPage />} />
+          <Route path="/cart" element={<CartPage />} />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegistrationPage />} />
-          <Route
-            path="/room/:roomCode"
-            element={this.requireAuth(<Room leaveRoomCallback={this.clearRoomCode} />)}
-          />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/contact" element={<ContactPage />} />
+          {/* Legacy music-controller routes removed */}
         </Routes>
+        <Footer />
       </Router>
     );
   }
