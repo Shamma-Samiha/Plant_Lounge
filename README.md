@@ -1,89 +1,215 @@
-# Leaf Lounge (Django + React)
+# Plant Shop (Django + React)
 
-A simple plant ecommerce app built with Django REST Framework and a React (webpack) frontend.
+A modern plant ecommerce application built with Django REST Framework backend and React frontend with Material-UI.
 
 ## Features
-- Product catalog with categories and image galleries
-- Cart and checkout creating `Order`s
-- Authentication (register, login, logout, profile edit)
-- Admin dashboard: stock updates, monthly sales, unique customers
-- Theme toggle (dark/light) and responsive UI
 
-## Quick Start
+- 🌿 **Product Catalog** - Browse products with categories and image galleries
+- 🛒 **Shopping Cart** - Add items to cart and checkout to create orders
+- 🔐 **Authentication** - User registration, login, logout, and profile management
+- 📊 **Admin Dashboard** - Stock updates, monthly sales tracking, and customer analytics
+- 🎨 **Theme Toggle** - Dark/light mode with persistent preferences
+- 📱 **Responsive UI** - Mobile-friendly design with Material-UI components
 
-Prereqs: Python 3.12+, Node 18+, npm
+## Tech Stack
+
+### Backend
+- **Django 5.2.6** - Web framework
+- **Django REST Framework** - API development
+- **SQLite** - Database (development)
+
+### Frontend
+- **React 19.1.1** - UI library
+- **Material-UI (MUI) 7.3.2** - Component library
+- **React Router 7.9.1** - Routing
+- **Webpack 5** - Module bundler
+- **Babel** - JavaScript compiler
+
+## Prerequisites
+
+- Python 3.12+ 
+- Node.js 18+
+- npm
+
+## Installation
+
+### 1. Clone the repository
 
 ```bash
-# 1) Create and activate venv (optional but recommended)
+git clone <repository-url>
+cd plant_shop
+```
+
+### 2. Set up Python environment
+
+```bash
+# Create virtual environment (recommended)
 python -m venv .venv
-. .venv/Scripts/Activate.ps1   # PowerShell on Windows
 
-# 2) Install server deps
-python -m pip install django djangorestframework
+# Activate virtual environment
+# On Windows (PowerShell):
+.\.venv\Scripts\Activate.ps1
+# On Windows (CMD):
+.venv\Scripts\activate.bat
+# On macOS/Linux:
+source .venv/bin/activate
 
-# 3) Migrate and seed sample data
-cd music_controller
+# Install Python dependencies
+pip install django djangorestframework
+```
+
+### 3. Set up database
+
+```bash
+# Run migrations
 python manage.py migrate
 
-# 4) Build frontend
+# (Optional) Create superuser for admin access
+python manage.py createsuperuser
+```
+
+### 4. Set up frontend
+
+```bash
+# Navigate to frontend directory
 cd frontend
+
+# Install Node.js dependencies
 npm install
+
+# Build frontend for production (or use dev mode)
+npm run build
+```
+
+## Running the Application
+
+### Development Mode
+
+You need to run two servers simultaneously:
+
+**Terminal 1 - Django Backend:**
+```bash
+python manage.py runserver
+```
+The Django server will run on `http://localhost:8000`
+
+**Terminal 2 - Frontend Development (Webpack Watch):**
+```bash
+cd frontend
+npm run dev
+```
+This runs webpack in watch mode, automatically rebuilding when you change frontend files.
+
+### Production Build
+
+For production, build the frontend first:
+```bash
+cd frontend
 npm run build
 cd ..
-
-# 5) Run the dev server
 python manage.py runserver
 ```
 
-Visit:
-- App: http://localhost:8000
-- Contact page: `/contact`
-- Admin dashboard (requires staff): `/admin`
-
 ## Default Data
-A seed migration creates categories and 4 sample products. Another migration seeds at least 23 placeholder images per product using picsum.
 
-## Authentication
-Endpoints (session-based):
-- `POST /api/auth/register` { username, email, password }
-- `POST /api/auth/login` { username, password }
-- `POST /api/auth/logout`
-- `GET/PATCH /api/auth/me`
+The application includes seed migrations that automatically create:
+- Product categories
+- 4 sample products
+- At least 23 placeholder images per product (using Picsum)
 
-To make a user admin, mark `is_staff=True` in Django admin (`python manage.py createsuperuser`) or via the shell.
+## API Endpoints
 
-## API Overview
-- `GET /api/products`
-- `GET /api/products/<slug>`
-- `GET /api/categories`
-- `GET /api/categories/<slug>/products`
-- `POST /api/orders` (auth required)
-- Admin-only:
-  - `GET /api/admin/stats`
-  - `POST /api/admin/stock-update` { product_id, delta }
+### Authentication (Session-based)
+- `POST /api/auth/register` - Register new user
+  ```json
+  { "username": "user", "email": "user@example.com", "password": "pass" }
+  ```
+- `POST /api/auth/login` - Login user
+  ```json
+  { "username": "user", "password": "pass" }
+  ```
+- `POST /api/auth/logout` - Logout user
+- `GET /api/auth/me` - Get current user profile
+- `PATCH /api/auth/me` - Update user profile
 
-## Frontend
-- Built with webpack located at `music_controller/frontend`
-- Dev: `npm run dev` (watch)
-- Prod build: `npm run build`
+### Products & Categories
+- `GET /api/products` - List all products
+- `GET /api/products/<slug>` - Get product details
+- `GET /api/categories` - List all categories
+- `GET /api/categories/<slug>/products` - Get products by category
 
-## Theming
-- Toggle in the navbar (sun/moon icon)
-- Preference is persisted in localStorage
+### Orders
+- `POST /api/orders` - Create new order (authentication required)
 
-## Common Issues
-- 403 on `/api/auth/me` when logged out is expected (handled in UI)
-- If the page doesn’t scroll, ensure `frontend/static/css/index.css` is in place (we use `min-height: 100vh` and no fixed root containers)
+### Admin Endpoints (Staff only)
+- `GET /api/admin/stats` - Get admin statistics
+- `POST /api/admin/stock-update` - Update product stock
+  ```json
+  { "product_id": 1, "delta": 10 }
+  ```
+
+## Admin Access
+
+To make a user an admin:
+1. Create a superuser: `python manage.py createsuperuser`
+2. Or via Django shell: Set `user.is_staff = True` for an existing user
+3. Access admin panel at: `http://localhost:8000/admin/`
 
 ## Project Structure
+
 ```
-E:\\Tune-Lounge
-└─ music_controller
-   ├─ api              # Django app (models, serializers, views, urls, migrations)
-   ├─ frontend         # React app (webpack, src, static, templates)
-   ├─ music_controller # Django project settings/urls
-   └─ manage.py
+plant_shop/
+├── api/                    # Django app (models, serializers, views, urls)
+│   ├── migrations/         # Database migrations
+│   ├── models.py           # Data models
+│   ├── serializers.py      # API serializers
+│   ├── views.py            # API views
+│   └── urls.py             # API URL routing
+├── frontend/               # React application
+│   ├── src/                # React source code
+│   │   ├── components/     # React components
+│   │   └── index.js        # Entry point
+│   ├── static/             # Static files (CSS, built JS)
+│   ├── templates/          # Django templates
+│   ├── webpack.config.js   # Webpack configuration
+│   └── package.json        # Node.js dependencies
+├── plant_shop/             # Django project settings
+│   ├── settings.py         # Django settings
+│   ├── urls.py             # Main URL configuration
+│   └── wsgi.py             # WSGI configuration
+├── assets/                 # Project assets (images, etc.)
+├── manage.py               # Django management script
+├── db.sqlite3              # SQLite database (gitignored)
+└── README.md               # This file
 ```
 
+## Frontend Development
+
+The frontend uses Webpack for bundling:
+
+- **Development mode** (watch): `npm run dev` - Auto-rebuilds on file changes
+- **Production build**: `npm run build` - Optimized production build
+
+Built files are output to `frontend/static/frontend/` and served by Django.
+
+## Theming
+
+The application includes a theme toggle feature:
+- Toggle button in the navbar (sun/moon icon)
+- Theme preference is saved in browser localStorage
+- Supports both dark and light modes
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
 ## License
-MIT (for placeholder purposes). Replace with your preferred license.
+
+This project is open source and available under the [MIT License](LICENSE).
+
+
+
